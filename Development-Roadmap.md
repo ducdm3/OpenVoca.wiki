@@ -29,6 +29,6 @@
 ![基本機能](imgs/base-features.png)
 ---
 
-# スケジュール
+## スケジュール
 
 ![スケジュール](imgs/2025-schedule.png)
