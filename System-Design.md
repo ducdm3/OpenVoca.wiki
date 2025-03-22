@@ -22,7 +22,7 @@ Backend sẽ hỗ trợ các tính năng chính sau:
 ---
 
 # 3. Kiến trúc tổng thể 
-Trong phạm vi prototype, sẽ xây dựng theo kiến trúc client-server truyền thống chạy trên môi trường local, trong đó frontend giao tiếp với backend thông qua các API RESTful. iến trúc tổng thể gồm các thành phần chính: client, máy chủ ứng dụng (backend API), cơ sở dữ liệu, và các dịch vụ ngoài (ChatGPT, ...).
+Trong phạm vi prototype, sẽ xây dựng theo kiến trúc client-server truyền thống chạy trên môi trường local, trong đó frontend giao tiếp với backend thông qua các API RESTful. Kiến trúc tổng thể gồm các thành phần chính: client, máy chủ ứng dụng (backend API), cơ sở dữ liệu, và các dịch vụ ngoài (ChatGPT, ...).
 
 ![基本機能](imgs/system-desgin-1.png)
 
@@ -86,9 +86,12 @@ Dưới đây là phần thiết kế cơ sở dữ liệu dưới dạng bảng
 | `vocab_id`     | UUID         | Khóa chính                             |
 | `lesson_id`    | UUID         | FK đến `Lesson`                        |
 | `term`         | TEXT         | Từ hoặc cụm từ                         |
+| `reading`      | TEXT         | Cách đọc (nếu có)                      |
 | `meaning`      | TEXT         | Nghĩa hoặc giải thích                  |
 | `example`      | TEXT         | Câu ví dụ                              |
-| `audio_url`    | TEXT         | Đường dẫn phát âm                     |
+| `example_reading`| TEXT         | Cách đọc câu ví dụ             |
+| `example_meaning`| TEXT         | Nghĩa của câu                   |
+| `audio_url`    | TEXT         | Đường dẫn phát âm (nếu có)             |
 | `image_url`    | TEXT         | Link hình ảnh (nếu có)                |
 
 ---
@@ -120,25 +123,48 @@ Dưới đây là phần thiết kế cơ sở dữ liệu dưới dạng bảng
 | `learning_type`  | TEXT         | Loại: `flashcard`, `shadowing`, `quiz`                |
 | `reference_id`   | UUID         | ID liên quan (có thể là `vocab_id`, `quiz_id`)         |
 | `result`         | JSON         | Kết quả học (vd: `{ grade: 4 }`, `{ correct: true }`)  |
-| `duration_seconds`| INT         | Thời gian trả lời (nếu đo được)                            |
+| `duration_seconds`| INT         | Khoảng thời gian từ khi xuất hiện câu hỏi đến khi trả lời|
 | `created_at`     | TIMESTAMP    | Thời điểm học                                          |
 
 ---
 
-### 8. Bảng `File` – Lưu trữ tệp (âm thanh, hình ảnh)
+### Bảng `File` – Lưu trữ tệp (âm thanh, hình ảnh)
 
 | Tên cột       | Kiểu dữ liệu | Ghi chú                                        |
 |----------------|--------------|-------------------------------------------------|
 | `file_id`      | UUID         | Khóa chính                                     |
-| `user_id`      | UUID         | FK đến `User` (người upload)                  |
+| `user_id`      | UUID         | FK đến `User` (người upload)                   |
 | `file_type`    | TEXT         | Loại file (`audio`, `image`, `document`)       |
+| `file_name`     | TEXT         | Tên file                         |
 | `file_url`     | TEXT         | Đường dẫn lưu trữ file                         |
 | `uploaded_at`  | TIMESTAMP    | Thời điểm upload                               |
+| `parsed_content_url`|	TEXT	    | Đường dẫn tới file json nội dung phân tích (layout text, OCR, audio transcipt)| 
+| `parsed_at`|	TIMESTAMP	    | Thời điểm parsing | 
+| `parse_status `|	TEXT	      |  Trạng thái xử lý: `chờ`, `đang parse`, `hoàn thành`, `lỗi`  | 
+
+---
+
+Sơ đồ ER
 
 ---
 
 # 5. Định nghĩa API
-## 5.1. 
+| Method | Endpoint                                | Mô tả                                             |
+|--------|------------------------------------------|--------------------------------------------------|
+| POST   | /api/auth/register                       | Đăng ký người dùng mới                           |
+| POST   | /api/auth/login                          | Đăng nhập và nhận JWT                            |
+| GET    | /api/users/me                            | Lấy thông tin người dùng đang đăng nhập          |
+| GET    | /api/lessons                             | Lấy danh sách bài học                            |
+| GET    | /api/lessons/{lesson_id}                 | Lấy chi tiết bài học và từ vựng                  |
+| GET    | /api/vocabularies/search?query=...       | Tìm kiếm từ vựng theo từ khóa                    |
+| GET    | /api/review/due                          | Lấy danh sách từ vựng đến hạn ôn                 |
+| POST   | /api/review/result                       | Gửi kết quả ôn tập (SM-18)                       |
+| GET    | /api/lessons/{lesson_id}/shadow          | Lấy nội dung shadowing của bài học               |
+| POST   | /api/shadowing/record                    | Gửi bản ghi âm shadowing                         |
+| POST   | /api/lesson-permissions                  | Gán quyền cho người dùng với bài học             |
+| PUT    | /api/files/upload                        | Upload file âm thanh, hình ảnh, pdf              |
+| GET    | /api/history                             | Lấy lịch sử học của người dùng                   |
+| GET    | /api/progress/summary                    | Lấy tiến độ học tập tổng hợp                     |
 
 # 6. Định nghĩa Flow xử lý cho các nghiệp vụ chính
-Mô tả luồng xử lý (flow) cho các nghiệp vụ chính của ứng dụng: tạo lesson, luyện tập flashcard (bao gồm việc thuật toán SM-18 cập nhật lịch ôn), và luyện nói (shadowing). Các luồng này cho thấy sự tương tác giữa người dùng, frontend, backend và các thành phần liên quan.
+Mô tả luồng xử lý (flow) cho các nghiệp vụ chính của ứng dụng: tạo lesson, luyện tập flashcard (bao gồm việc thuật toán SM-18 cập nhật lịch ôn), và luyện nói (shadowing). Các luồng này cho thấy sự tương tác giữa user, frontend, backend và các thành phần liên quan.
