@@ -24,7 +24,7 @@ Backend sẽ hỗ trợ các tính năng chính sau:
 # 3. Kiến trúc tổng thể 
 Trong phạm vi prototype, sẽ xây dựng theo kiến trúc client-server truyền thống chạy trên môi trường local, trong đó frontend giao tiếp với backend thông qua các API RESTful. iến trúc tổng thể gồm các thành phần chính: client, máy chủ ứng dụng (backend API), cơ sở dữ liệu, và các dịch vụ ngoài (ChatGPT, ...).
 
-![基本機能](imgs/system-desgin.png)
+![基本機能](imgs/system-desgin-1.png)
 
 ---
 
